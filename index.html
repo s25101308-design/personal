@@ -270,6 +270,35 @@
       outline-offset: 2px;
     }
 
+    .resource-preview {
+      display: block;
+      width: 100%;
+      height: min(70vh, 720px);
+      border: 0;
+      border-radius: 10px;
+      background: #fff;
+    }
+
+    .resource-preview[hidden] {
+      display: none;
+    }
+
+    .resource-video {
+      max-height: 70vh;
+      border-radius: 10px;
+      background: #0f172a;
+    }
+
+    .resource-modal-panel {
+      max-width: 1000px;
+    }
+
+    .resource-fallback {
+      margin: 0 0 12px;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+    }
+
     /* Questions modal */
     .modal-backdrop {
       position: fixed;
@@ -422,6 +451,7 @@
       .hyperlink-row .hyperlink-btn:last-child {
         grid-column: 1 / -1;
       }
+
     }
 
     @media (max-width: 1100px) {
@@ -459,8 +489,7 @@ ACCESS    monitored</pre>
       <main class="card">
         <div class="title-row">
           <img class="profile-photo" src="Sydekni.jpg" alt="Sydel Abano" />
-          <h1 class="title">Defensive Information Security for Personal Accounts 
-</h1>
+          <h1 class="title">Information Security Fundamentals</h1>
         </div>
 
         <div class="meta">
@@ -484,18 +513,39 @@ ACCESS    monitored</pre>
 
         <p class="links-label">Hyperlinks</p>
         <nav class="hyperlink-row" aria-label="Project resources">
-          <a class="hyperlink-btn" href="Information%20Security.pdf" target="_blank" rel="noopener noreferrer">Full
-            Paper</a>
-          <a class="hyperlink-btn" href="Presentation_ni_sidil.pptx" target="_blank" rel="noopener noreferrer">Slide</a>
-          <a class="hyperlink-btn" href="walkthrough.mp4" target="_blank" rel="noopener noreferrer">Video</a>
+          <button type="button" class="hyperlink-btn resource-btn" data-resource-title="Full Paper"
+            data-resource-src="Information%20Security.pdf">Full Paper</button>
+          <button type="button" class="hyperlink-btn resource-btn" data-resource-title="Slide"
+            data-resource-src="Presentation_ni_sidil.pptx">Slide</button>
+          <button type="button" class="hyperlink-btn resource-btn" data-resource-title="Video"
+            data-resource-src="presentation_vid_v2%20(720p).mp4" data-resource-type="video"
+            aria-haspopup="dialog">Video</button>
           <button type="button" class="hyperlink-btn" id="openQuestionsBtn" aria-haspopup="dialog"
             aria-controls="questionsModal">Questions</button>
-          <a class="hyperlink-btn" href="https://csrc.nist.gov/pubs/sp/800/63/b/upd2/final" target="_blank"
-            rel="noopener noreferrer">Link of Web</a>
+          <button type="button" class="hyperlink-btn resource-btn" data-resource-title="Link of Web"
+            data-resource-src="https://csrc.nist.gov/pubs/sp/800/63/b/upd2/final">Link of Web</button>
         </nav>
       </main>
     </div>
     <div class="computer-stand" aria-hidden="true"></div>
+  </div>
+
+  <div class="modal-backdrop" id="resourceModal" role="dialog" aria-modal="true" aria-labelledby="resourceTitle"
+    hidden>
+    <div class="modal-panel resource-modal-panel">
+      <div class="modal-header">
+        <h2 id="resourceTitle"></h2>
+        <button type="button" class="close-btn" id="closeResourceBtn" aria-label="Close content">Close</button>
+      </div>
+      <p class="resource-fallback" id="resourceFallback">
+        If this item cannot be previewed here, <a id="openResourceLink" target="_blank"
+          rel="noopener noreferrer">open it separately</a>.
+      </p>
+      <iframe class="resource-preview" id="resourceFrame" title="Resource preview" hidden></iframe>
+      <video class="resource-preview resource-video" id="resourceVideo" controls preload="metadata" hidden>
+        Your browser does not support embedded video.
+      </video>
+    </div>
   </div>
 
   <div class="modal-backdrop" id="questionsModal" role="dialog" aria-modal="true" aria-labelledby="questionsTitle"
@@ -575,6 +625,60 @@ ACCESS    monitored</pre>
       const closeBtn = document.getElementById("closeQuestionsBtn");
       const modal = document.getElementById("questionsModal");
       const questionButtons = modal.querySelectorAll(".qa-question");
+      const resourceButtons = document.querySelectorAll(".resource-btn");
+      const resourceModal = document.getElementById("resourceModal");
+      const resourceTitle = document.getElementById("resourceTitle");
+      const resourceFrame = document.getElementById("resourceFrame");
+      const resourceVideo = document.getElementById("resourceVideo");
+      const resourceFallback = document.getElementById("resourceFallback");
+      const openResourceLink = document.getElementById("openResourceLink");
+      const closeResourceBtn = document.getElementById("closeResourceBtn");
+      let activeResourceButton;
+
+      function openResource(button) {
+        const source = button.dataset.resourceSrc;
+        const isVideo = button.dataset.resourceType === "video";
+        activeResourceButton = button;
+        resourceTitle.textContent = button.dataset.resourceTitle;
+        openResourceLink.href = source;
+        resourceFallback.hidden = isVideo;
+        resourceFrame.hidden = isVideo;
+        resourceVideo.hidden = !isVideo;
+
+        if (isVideo) {
+          resourceVideo.src = source;
+          resourceVideo.load();
+        } else {
+          resourceFrame.src = source;
+        }
+        resourceModal.hidden = false;
+        requestAnimationFrame(() => resourceModal.classList.add("is-open"));
+        closeResourceBtn.focus();
+      }
+
+      function closeResource() {
+        resourceModal.classList.remove("is-open");
+        resourceModal.hidden = true;
+        resourceVideo.pause();
+        resourceVideo.removeAttribute("src");
+        resourceVideo.load();
+        resourceFrame.removeAttribute("src");
+        if (activeResourceButton) {
+          activeResourceButton.focus();
+        }
+      }
+
+      resourceButtons.forEach((button) => {
+        button.setAttribute("aria-haspopup", "dialog");
+        button.setAttribute("aria-controls", "resourceModal");
+        button.addEventListener("click", () => openResource(button));
+      });
+      closeResourceBtn.addEventListener("click", closeResource);
+      resourceModal.addEventListener("click", (event) => {
+        if (event.target === resourceModal) {
+          closeResource();
+        }
+      });
 
       function openModal() {
         modal.hidden = false;
@@ -600,6 +704,9 @@ ACCESS    monitored</pre>
       document.addEventListener("keydown", (event) => {
         if (event.key === "Escape" && !modal.hidden) {
           closeModal();
+        }
+        if (event.key === "Escape" && !resourceModal.hidden) {
+          closeResource();
         }
       });
 
